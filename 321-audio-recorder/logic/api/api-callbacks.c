@@ -587,12 +587,12 @@ static void cmd_stream_start(const command_t *command)
 	
 	if (telemetry_task_get_state() == TELEMETRY_STATE_RUN || !stream_task_start(bits))
 		printf("error: adc busy\n");
-	
-	printf("stream: started, 44100 Hz, %lu bit\n", bits);
-	
-	platform_blink_start(STREAM_BLINK_PERIOD_MS);
-	led_task_set_state(LED_STATE_OFF);
-	
+	else
+	{	printf("stream: started, 44100 Hz, %lu bit\n", bits);
+		
+		platform_blink_start(STREAM_BLINK_PERIOD_MS);
+		led_task_set_state(LED_STATE_OFF);
+	}
 }
 
 static void cmd_stream_stop(const command_t *command)
