@@ -14,9 +14,9 @@ void api_handle(const command_t *command)
 	else 
 	if (strcmp(command->name, "help") == 0)
 	{	
-		printf("%20s %30s\n", "help", "list of commands");
+		printf("%-16s %s\n", "help", "list of commands");
 		for (int i = 0; i < api_command_count; i++)
-			printf("%20s %30s\n", api_commands[i].name, api_commands[i].help);
+			printf("%-16s %s\n", api_commands[i].name, api_commands[i].help);
 	}
 	else //not help
 	{

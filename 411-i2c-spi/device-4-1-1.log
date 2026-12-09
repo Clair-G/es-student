@@ -3,9 +3,12 @@
 устройство: 2e8a:000a
 серийный номер: 503359279A87189F
 порт: COM5
-начало: 2026-12-09T17:30:14
-   0.001 --> help
-   0.005 <-- help
-   0.008 <-- help               list of commands
-   0.011 <-- i2c_write_reg   <address> <register> <value>
-   0.014 <-- i2c_read_reg           <address> <register>
+начало: 2026-12-09T19:59:22
+   0.007 --> help
+   0.008 <-- help
+   0.010 <-- help             list of commands
+   0.014 <-- i2c_write_reg    <address> <register> <value>
+   0.016 <-- i2c_read_reg     <address> <register>
+   0.016 --> i2c_read_reg 0x76 0xD0
+   0.018 <-- i2c_read_reg 0x76 0xD0
+   0.020 <-- i2c: addr 0x76 reg 0xD0 value 0x60
