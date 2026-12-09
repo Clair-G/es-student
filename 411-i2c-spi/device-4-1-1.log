@@ -1,0 +1,11 @@
+задание: 4.1.1
+проект: 411-i2c-spi
+устройство: 2e8a:000a
+серийный номер: 503359279A87189F
+порт: COM5
+начало: 2026-12-09T17:30:14
+   0.001 --> help
+   0.005 <-- help
+   0.008 <-- help               list of commands
+   0.011 <-- i2c_write_reg   <address> <register> <value>
+   0.014 <-- i2c_read_reg           <address> <register>
