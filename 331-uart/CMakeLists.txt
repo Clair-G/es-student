@@ -35,6 +35,7 @@ target_link_libraries(platform PRIVATE
     pico_stdlib
 	hardware_adc
 	hardware_uart
+	hardware_dma
 )
 
 # логика прибора: задачи и команды, без SDK
@@ -46,6 +47,7 @@ add_library(logic STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/logic/pi-task/pi-task.c
 	${CMAKE_CURRENT_SOURCE_DIR}/logic/edge-task/edge-task.c
 	${CMAKE_CURRENT_SOURCE_DIR}/logic/uart-task/uart-task.c
+	${CMAKE_CURRENT_SOURCE_DIR}/logic/block-task/block-task.c
 )
 
 # путь к заголовкам — папка logic

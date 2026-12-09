@@ -4,6 +4,7 @@
 #include "hardware/gpio.h"
 #include "hardware/adc.h"
 #include "hardware/uart.h"
+#include "hardware/dma.h"
 #include "hardware/irq.h"
 
 static const uint STATE_BUTTON_PIN = 15;
@@ -13,6 +14,9 @@ static const uint STATE_BUTTON_PIN = 15;
 
 #define ADC_VREF_V 3.3f
 #define ADC_LEVELS 4096
+
+// частота clk_adc, от неё делитель отсчитывает шаг
+#define ADC_CLOCK_HZ 48000000.0f
 
 #define LINE_PIN 22
 
@@ -28,14 +32,37 @@ static const uint STATE_BUTTON_PIN = 15;
 // принятое обработчиком прерывания: блок длиннее очереди приёма
 #define RX_BUFFER_SIZE 128
 
+
+
 static volatile uint8_t rx_buffer[RX_BUFFER_SIZE];
 static volatile uint32_t rx_count;
+
+// кто сейчас работает с АЦП; меняют и функции, и обработчики прерываний
+typedef enum {
+    ADC_FREE,
+    ADC_CAPTURE,
+	ADC_BLOCK,
+	ADC_STREAM,
+} adc_user_t;
+
+static volatile adc_user_t adc_user;
+
+static int block_channel;
+static uint16_t block_samples[PLATFORM_BLOCK_MAX];
+static uint32_t block_start_us;
+static volatile uint32_t block_end_us;
+static volatile bool block_ready;
 
 const platform_button_t buttons[] = {
     { STATE_BUTTON_PIN },
 };
 
 const uint32_t buttons_count = sizeof(buttons) / sizeof(buttons[0]);
+
+
+static void on_block_done(void);
+static void adc_one_shot(void);
+
 
 static void buttons_init(void)
 {
@@ -95,6 +122,12 @@ void platform_init(void)
  
 	irq_set_exclusive_handler(UART0_IRQ, on_uart0_rx);
     irq_set_enabled(UART0_IRQ, true);
+	
+	// канал блока сообщает о конце через DMA_IRQ_1
+    block_channel = dma_claim_unused_channel(true);
+    dma_channel_set_irq1_enabled(block_channel, true);
+    irq_set_exclusive_handler(DMA_IRQ_1, on_block_done);
+    irq_set_enabled(DMA_IRQ_1, true);
 }
 
 
@@ -264,4 +297,79 @@ void platform_uart_rx_irq_set(bool on)
     uart_set_irqs_enabled(uart0, on, false);
 }
 
+bool platform_adc_busy(void)
+{
+	if (adc_user == ADC_FREE) return false; 
+	else return true; 
+}
 
+// обработчик прерывания DMA_IRQ_1: блок захвачен
+static void on_block_done(void)
+{
+    dma_channel_acknowledge_irq1(block_channel);
+    block_end_us = time_us_32();
+    adc_one_shot();
+    block_ready = true;
+    adc_user = ADC_FREE;
+}
+
+// АЦП в непрерывном режиме с шагом 44,1 кГц, буфер АЦП с запросом DMA
+// на каждый отсчёт
+static void adc_free_running(void)
+{
+	adc_select_input(ADC_CHANNEL);
+    adc_fifo_setup(true, true, 1, false, false);
+    adc_set_clkdiv(0);
+}
+
+// АЦП обратно в режим отсчётов по команде
+static void adc_one_shot(void)
+{
+    adc_run(false);
+    adc_fifo_drain();
+    adc_fifo_setup(false, false, 0, false, false);
+    adc_set_clkdiv(0);
+}
+
+
+bool platform_block_start(uint32_t count)
+{
+    if (adc_user != ADC_FREE || count == 0 || count > PLATFORM_BLOCK_MAX)
+    {
+        return false;
+    }
+
+    adc_free_running();
+
+    // 16-битные передачи из одного адреса в растущий, по запросу АЦП
+    dma_channel_config cfg = dma_channel_get_default_config(block_channel);
+    channel_config_set_transfer_data_size(&cfg, DMA_SIZE_16);
+    channel_config_set_read_increment(&cfg, false);
+    channel_config_set_write_increment(&cfg, true);
+    channel_config_set_dreq(&cfg, DREQ_ADC);
+
+    block_ready = false;
+    adc_user = ADC_BLOCK;
+
+    // куда, откуда, сколько; true — запустить сразу
+    dma_channel_configure(block_channel, &cfg, block_samples, &adc_hw->fifo, count, true);
+    block_start_us = time_us_32();
+    adc_run(true);
+	return true;
+}
+
+bool platform_block_done(void)
+{
+	return block_ready;
+}
+
+const uint16_t *platform_block_samples(void)
+{
+	return block_samples;
+}
+
+// время захвата блока, от запуска АЦП до последнего отсчёта
+uint32_t platform_block_time_us(void)
+{
+	return (block_end_us - block_start_us);
+}

@@ -7,7 +7,7 @@
 #include "pi-task/pi-task.h"
 #include "edge-task/edge-task.h"
 #include "uart-task/uart-task.h"
-
+#include "block-task/block-task.h"
 
 #include "profiling/profiling.h"
 #include "systime/systime.h"
@@ -21,11 +21,22 @@
 #define ECHO_MAX_LENGTH 32
 #define BLOCK_SIZE 64
 
+// осциллограмма команды scope: блок АЦП на 8,2 мс и текст, который
+// помещается в него на самой медленной скорости
+#define SCOPE_SAMPLES PLATFORM_BLOCK_MAX
+#define SCOPE_BAUD_MIN 9600
+#define SCOPE_TEXT_MAX 4
+
 // строка команды text: ровно 32 символа, столько же мест в очереди приёма
 static const char text_line[] = "0123456789ABCDEFGHIJKLMNOPQRSTUV";
 
 static uint8_t block_data[BLOCK_SIZE];
 static bool block_uses_irq;
+
+static uint32_t scope_baud;
+static uint8_t scope_rx[SCOPE_TEXT_MAX];
+static size_t scope_rx_size;
+static uint32_t scope_rx_errors;
 
 static void cmd_info(const command_t *command);
 static void cmd_uptime(const command_t *command);
@@ -46,6 +57,7 @@ static void cmd_baud_shift(const command_t *command);
 static void cmd_text(const command_t *command);
 static void cmd_parity(const command_t *command);
 static void cmd_block(const command_t *command);
+static void cmd_scope(const command_t *command);
 
 const api_command_t api_commands[] = {
     { "info", "device passport", cmd_info },
@@ -67,6 +79,7 @@ const api_command_t api_commands[] = {
 	{ "text", "32 characters from UART1 to UART0", cmd_text },
 	{ "parity", "parity of UART0 and UART1: parity <rx> <tx>", cmd_parity },
 	{ "block", "64 bytes from UART1 to UART0: block irq|poll", cmd_block },
+	{ "scope", "UART0 line on ADC: scope <baud> <text>", cmd_scope },
 };
 
 const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);
@@ -577,7 +590,7 @@ static void cmd_block(const command_t *command)
 {
     if (command->argc != 1)
     {
-        puts("error: usage block irq|poll");
+        printf("error: usage block irq|poll\n");
         return;
     }
 
@@ -592,7 +605,7 @@ static void cmd_block(const command_t *command)
     }
     else
     {
-        puts("error: usage block irq|poll");
+        printf("error: usage block irq|poll\n");
         return;
     }
 
@@ -604,7 +617,7 @@ static void cmd_block(const command_t *command)
     if (!uart_task_start(PLATFORM_UART1, PLATFORM_UART0,
                          block_data, sizeof(block_data), print_block))
     {
-        puts("error: uart is busy");
+        printf("error: uart is busy\n");
         return;
     }
 
@@ -612,3 +625,96 @@ static void cmd_block(const command_t *command)
     platform_uart_rx_irq_set(irq_on);
 }
 
+// print_scope_rx(): запомнить принятое UART1 и признаки ошибок
+static void print_scope_rx(const uint8_t *data, size_t size, uint32_t errors)
+{
+    scope_rx_size = size < sizeof(scope_rx) ? size : sizeof(scope_rx);
+    memcpy(scope_rx, data, scope_rx_size);
+    scope_rx_errors = errors;
+}
+
+// print_scope(): вернуть обоим модулям 115 200 бит/с;
+// scope: <отсчётов> samples, <частота> Hz, <скорость> baud, uart1 <принятое> <признаки>
+// затем отсчёты по 16 в строке через пробел, последней строкой scope: end
+static void print_scope(const uint16_t *samples, uint32_t count,
+                        uint32_t time_us)
+{
+    //(void)time_us;
+    platform_uart_baud_set(PLATFORM_UART0, 115200);
+	platform_uart_baud_set(PLATFORM_UART1, 115200);
+
+    printf("scope: %lu samples, %lu Hz, %lu baud, uart1 ",
+           (unsigned long)count,
+           (unsigned long)PLATFORM_SAMPLE_RATE_HZ,
+           (unsigned long)scope_baud);
+    print_bytes(scope_rx, scope_rx_size);
+    putchar(' ');
+    print_errors(scope_rx_errors);
+    putchar('\n');
+
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        printf("%u", (unsigned int)samples[i]);
+        putchar((i % 16 == 15 || i + 1 == count) ? '\n' : ' ');
+    }
+
+    printf("scope: end\n");
+}
+
+// cmd_scope(): два аргумента, скорость 9600..115200 и текст до четырёх символов,
+// иначе error: usage scope <baud> <text>
+// скорость обоим модулям, захват с функцией print_scope;
+// захват не начат — вернуть 115 200 бит/с, error: adc busy;
+// передача UART0 → UART1 с функцией print_scope_rx
+static void cmd_scope(const command_t *command)
+{
+	uint32_t baud;
+	
+	if (command->argc != 2 || !parse_u32(command->argv[0], &baud) 
+		|| baud < SCOPE_BAUD_MIN || baud > 115200)
+    {
+        printf("error: usage scope <baud> <text>\n");
+        return;
+    }
+	
+    const char *text = command->argv[1];
+    size_t size = strlen(text);
+    if (size == 0 || size > SCOPE_TEXT_MAX)
+    {
+        printf("error: usage scope <baud> <text>\n");
+        return;
+    }
+	
+	 if (platform_adc_busy())
+    {
+        printf("error: adc busy\n");
+        return;
+    }
+
+    if (uart_task_busy())
+    {
+        printf("error: uart is busy\n");
+        return;
+    }
+	
+	scope_baud = baud;
+    scope_rx_size = 0;
+    scope_rx_errors = 0;
+	platform_uart_baud_set(PLATFORM_UART0, baud);
+    platform_uart_baud_set(PLATFORM_UART1, baud);
+	
+	if (!block_task_start(SCOPE_SAMPLES, print_scope))
+    {
+        platform_uart_baud_set(PLATFORM_UART0, 115200);
+		platform_uart_baud_set(PLATFORM_UART1, 115200);
+        printf("error: adc busy\n");
+        return;
+    }
+	
+	uart_task_start(PLATFORM_UART0, PLATFORM_UART1,
+                    (const uint8_t *)text, size, print_scope_rx);
+					
+	
+	
+
+}
