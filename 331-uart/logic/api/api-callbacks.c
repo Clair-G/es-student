@@ -19,9 +19,13 @@
 #include <ctype.h>
 
 #define ECHO_MAX_LENGTH 32
+#define BLOCK_SIZE 64
 
 // строка команды text: ровно 32 символа, столько же мест в очереди приёма
 static const char text_line[] = "0123456789ABCDEFGHIJKLMNOPQRSTUV";
+
+static uint8_t block_data[BLOCK_SIZE];
+static bool block_uses_irq;
 
 static void cmd_info(const command_t *command);
 static void cmd_uptime(const command_t *command);
@@ -41,6 +45,7 @@ static void cmd_link(const command_t *command);
 static void cmd_baud_shift(const command_t *command);
 static void cmd_text(const command_t *command);
 static void cmd_parity(const command_t *command);
+static void cmd_block(const command_t *command);
 
 const api_command_t api_commands[] = {
     { "info", "device passport", cmd_info },
@@ -61,6 +66,7 @@ const api_command_t api_commands[] = {
 	{ "baud_shift", "shift UART1 baud rate: baud_shift <percent>", cmd_baud_shift },
 	{ "text", "32 characters from UART1 to UART0", cmd_text },
 	{ "parity", "parity of UART0 and UART1: parity <rx> <tx>", cmd_parity },
+	{ "block", "64 bytes from UART1 to UART0: block irq|poll", cmd_block },
 };
 
 const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);
@@ -546,5 +552,63 @@ static void cmd_parity(const command_t *command)
 
     printf("parity: uart0 %s, uart1 %s\n",
            command->argv[0], command->argv[1]);
+}
+
+static void print_block(const uint8_t *data, size_t size, uint32_t errors)
+{
+    platform_uart_rx_irq_set(false);
+
+    // В poll ожидаем первые 32 байта. Сравниваем ровно принятый префикс.
+    bool match = size > 0 && size <= sizeof(block_data) &&
+                 memcmp(data, block_data, size) == 0;
+
+    printf("block %s: %u/%u %s, ",
+           block_uses_irq ? "irq" : "poll",
+           (unsigned int)size,
+           (unsigned int)sizeof(block_data),
+           match ? "match" : "mismatch");
+
+    print_errors(errors);
+    putchar('\n');
+}
+
+
+static void cmd_block(const command_t *command)
+{
+    if (command->argc != 1)
+    {
+        puts("error: usage block irq|poll");
+        return;
+    }
+
+    bool irq_on;
+    if (strcmp(command->argv[0], "irq") == 0)
+    {
+        irq_on = true;
+    }
+    else if (strcmp(command->argv[0], "poll") == 0)
+    {
+        irq_on = false;
+    }
+    else
+    {
+        puts("error: usage block irq|poll");
+        return;
+    }
+
+    for (size_t i = 0; i < sizeof(block_data); ++i)
+    {
+        block_data[i] = (uint8_t)i;
+    }
+
+    if (!uart_task_start(PLATFORM_UART1, PLATFORM_UART0,
+                         block_data, sizeof(block_data), print_block))
+    {
+        puts("error: uart is busy");
+        return;
+    }
+
+    block_uses_irq = irq_on;
+    platform_uart_rx_irq_set(irq_on);
 }
 
