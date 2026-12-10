@@ -1,6 +1,6 @@
 #include "api/api-commands.h"
 #include "platform/platform.h" 
-#include "bme280-driver/bme280-driver.h"
+#include "bme280-driver.h"
 
 #include <stdio.h> 
 #include <stdlib.h>

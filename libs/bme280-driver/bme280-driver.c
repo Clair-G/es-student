@@ -1,4 +1,4 @@
-#include "bme280-driver/bme280-driver.h"
+#include "bme280-driver.h"
 
 //Проверка ID
 static bme280_status_t check_id(bme280_t *sensor)
