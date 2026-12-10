@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "pico/stdlib.h"
-#include "logging/log.h"
+//#include "logging/log.h"
 
 
 #define LINE_SIZE 32

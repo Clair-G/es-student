@@ -12,5 +12,5 @@ target_include_directories(stdio-text-protocol PUBLIC
 
 target_link_libraries(stdio-text-protocol PRIVATE
     pico_stdlib
-	logging
+	#logging
 )
