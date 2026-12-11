@@ -8,6 +8,9 @@ enum {
     REG_CTRL_MEAS = 0xF4,
     REG_CONFIG = 0xF5,
     REG_DATA = 0xF7,
+	
+	REG_CAL_TP_H1 = 0x88,
+    REG_CAL_H2_H6 = 0xE1,
 
     CHIP_ID = 0x60,
     SOFT_RESET = 0xB6,
