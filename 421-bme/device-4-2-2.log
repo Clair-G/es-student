@@ -3,38 +3,38 @@
 устройство: 2e8a:000a
 серийный номер: 503359279A87189F
 порт: COM5
-начало: 2026-12-11T09:34:46
-   0.000 --> bme_init 0x76
-   0.002 <-- bme_init 0x76
-   0.007 <-- BME280_OK
-   0.007 --> write_reg 0xE0 0xB6
-   0.009 <-- write_reg 0xE0 0xB6
-   0.109 <-- BME280_OK
-   0.112 --> read_regs 0xF3 1
-   0.117 <-- read_regs 0xF3 1
-   0.120 <-- BME280_OK 0x00
-   0.122 --> write_reg 0xF2 0x01
-   0.127 <-- write_reg 0xF2 0x01
-   0.235 <-- BME280_OK
-   0.238 --> write_reg 0xF4 0x25
-   0.242 <-- write_reg 0xF4 0x25
-   0.357 <-- BME280_OK
-   0.378 --> read_regs 0xF4 1
-   0.383 <-- read_regs 0xF4 1
-   0.388 <-- BME280_OK 0x24
-   0.389 --> read_regs 0xF7 8
-   0.393 <-- read_regs 0xF7 8
-   0.402 <-- BME280_OK 0x58 0x99 0x00 0x81 0x8E 0x00 0x51 0xD9
-   0.403 --> read_regs 0xF7 8
-   0.405 <-- read_regs 0xF7 8
-   0.408 <-- BME280_OK 0x58 0x99 0x00 0x81 0x8E 0x00 0x51 0xD9
-   0.409 --> bme_raw
-   0.410 <-- bme_raw
-   0.411 <-- BME280_BAD_ARGUMENT
-   0.411 --> bme_init 0x76
-   0.413 <-- bme_init 0x76
-   0.419 <-- BME280_OK
-   0.419 --> bme_raw
-   0.420 <-- bme_raw
-   0.433 <-- BME280_OK 530656 362848 20975
-   0.433 Проверка 4.2.2 пройдена
+начало: 2026-12-11T09:57:20
+   0.005 --> bme_init 0x76
+   0.009 <-- bme_init 0x76
+   0.012 <-- BME280_OK
+   0.012 --> write_reg 0xE0 0xB6
+   0.014 <-- write_reg 0xE0 0xB6
+   0.116 <-- BME280_OK
+   0.117 --> read_regs 0xF3 1
+   0.118 <-- read_regs 0xF3 1
+   0.119 <-- BME280_OK 0x00
+   0.120 --> write_reg 0xF2 0x01
+   0.121 <-- write_reg 0xF2 0x01
+   0.226 <-- BME280_OK
+   0.226 --> write_reg 0xF4 0x25
+   0.228 <-- write_reg 0xF4 0x25
+   0.332 <-- BME280_OK
+   0.353 --> read_regs 0xF4 1
+   0.354 <-- read_regs 0xF4 1
+   0.355 <-- BME280_OK 0x24
+   0.356 --> read_regs 0xF7 8
+   0.357 <-- read_regs 0xF7 8
+   0.360 <-- BME280_OK 0x58 0x9A 0x00 0x81 0xA1 0x00 0x51 0x75
+   0.361 --> read_regs 0xF7 8
+   0.362 <-- read_regs 0xF7 8
+   0.365 <-- BME280_OK 0x58 0x9A 0x00 0x81 0xA1 0x00 0x51 0x75
+   0.366 --> bme_raw
+   0.366 <-- bme_raw
+   0.368 <-- BME280_BAD_ARGUMENT
+   0.368 --> bme_init 0x76
+   0.369 <-- bme_init 0x76
+   0.375 <-- BME280_OK
+   0.375 --> bme_raw
+   0.376 <-- bme_raw
+   0.388 <-- BME280_OK 530992 362896 20875
+   0.390 Проверка 4.2.2 пройдена
