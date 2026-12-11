@@ -1,6 +1,7 @@
 #include "api/api-commands.h"
 #include "platform/platform.h" 
 #include "bme280-driver.h"
+#include "logic/logic.h"
 
 #include <stdio.h> 
 #include <stdlib.h>
@@ -17,6 +18,11 @@ static bme280_t sensor = {
 	.write = platform_bme_write,
 	.time_us = platform_time_us,
 };
+
+static uint32_t period_ms;
+static uint64_t next_poll_us;
+static bool telemetry_needs_init = true;
+
 
 
 static int hex_digit(char c)
@@ -113,7 +119,9 @@ static void bme_init(const command_t *command)
 	bus.address = address;
     
 	// вызвать bme280_init() и напечатать имя статуса
-	printf("%s\n", status_name(bme280_init(&sensor)));
+	bme280_status_t status = bme280_init(&sensor);
+	printf("%s\n", status_name(status));
+	telemetry_needs_init = status != BME280_OK;
 }
 
 static void bme_id(const command_t *command)
@@ -238,7 +246,49 @@ static void measure(const command_t *command)
 	print_sample(status, &sample);
 }
 
+
+static void bme_tm(const command_t *command)
+{
+    uint32_t requested;
    
+	// разобрать один аргумент через read_decimal() с пределом UINT32_MAX
+    // при ошибке напечатать BME280_BAD_ARGUMENT и оставить прежний период
+	if (command->argc != 1 || !read_decimal(command->argv[0], UINT32_MAX, &requested))
+	{
+		printf("BME280_BAD_ARGUMENT\n");
+		return;			
+	}
+	 
+    period_ms = requested;
+    next_poll_us = platform_time_us(NULL) + (uint64_t)period_ms * 1000;
+    puts("BME280_OK");
+}
+
+void logic_handle(void)
+{
+    // при нулевом периоде вернуться
+	if (!period_ms)
+		return;
+	
+    uint64_t now = platform_time_us(NULL);
+    // если срок next_poll_us не наступил, вернуться
+	if (now < next_poll_us)
+		return;
+	
+    next_poll_us = now + (uint64_t)period_ms * 1000;
+    
+    bme280_status_t status = BME280_OK;
+    if (telemetry_needs_init)
+        status = bme280_init(&sensor);
+
+    bme280_sample_t sample;
+    if (status == BME280_OK)
+        status = bme280_measure(&sensor, &sample);
+
+    telemetry_needs_init = status != BME280_OK;
+    printf("TM ");
+    print_sample(status, &sample);
+}
 
 
 const api_command_t api_commands[] = {
@@ -247,7 +297,8 @@ const api_command_t api_commands[] = {
     {"read_regs", "<register> <count>", read_regs},
 	{"write_reg", "<register> <value>", write_reg},
 	{"bme_raw", "raw T, P and H", bme_raw}, 
-	{"measure", "T, P and H", measure},
+	{"measure", "T, P and H", measure},    
+	{"bme_tm", "<period_ms>", bme_tm}, 
 };
 
 const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);
