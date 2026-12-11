@@ -3,27 +3,27 @@
 устройство: 2e8a:000a
 серийный номер: 503359279A87189F
 порт: COM5
-начало: 2026-12-11T11:59:56
-   0.001 --> measure
-   0.007 <-- measure
-   0.013 <-- BME280_NOT_INITIALIZED
-   0.014 --> bme_init 0x76
-   0.021 <-- bme_init 0x76
-   0.025 <-- BME280_OK
-   0.027 --> measure
-   0.030 <-- measure
-   0.046 <-- BME280_OK 24.16 °C, 99423 Pa, 17.352 %RH
-   0.047 --> bme_init 0x77
-   0.049 <-- bme_init 0x77
-   0.056 <-- Не удалось прочитать регистр ID
-   0.059 <-- BME280_IO_ERROR
-   0.060 --> measure
-   0.063 <-- measure
-   0.066 <-- BME280_NOT_INITIALIZED
-   0.066 --> bme_init 0x76
-   0.068 <-- bme_init 0x76
-   0.076 <-- BME280_OK
-   0.076 --> measure
-   0.077 <-- measure
-   0.089 <-- BME280_OK 24.17 °C, 99416 Pa, 17.836 %RH
-   0.089 Проверка 4.2.3 пройдена
+начало: 2026-12-11T13:15:08
+   0.000 --> measure
+   0.004 <-- measure
+   0.008 <-- BME280_NOT_INITIALIZED
+   0.008 --> bme_init 0x76
+   0.010 <-- bme_init 0x76
+   0.019 <-- BME280_OK
+   0.020 --> measure
+   0.022 <-- measure
+   0.034 <-- BME280_OK 23.88 °C, 99441 Pa, 20.038 %RH
+   0.035 --> bme_init 0x77
+   0.037 <-- bme_init 0x77
+   0.041 <-- Не удалось прочитать регистр ID
+   0.045 <-- BME280_IO_ERROR
+   0.045 --> measure
+   0.046 <-- measure
+   0.048 <-- BME280_NOT_INITIALIZED
+   0.048 --> bme_init 0x76
+   0.050 <-- bme_init 0x76
+   0.057 <-- BME280_OK
+   0.058 --> measure
+   0.059 <-- measure
+   0.070 <-- BME280_OK 23.87 °C, 99439 Pa, 20.108 %RH
+   0.071 Проверка 4.2.3 пройдена

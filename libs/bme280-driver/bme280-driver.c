@@ -239,19 +239,19 @@ static bool read_calibration(bme280_t *sensor, bme280_calibration_t *out)
 		.dig_T3 = signed_field(le16(tp + 4), 0x8000),
 		
 		.dig_P1 = le16(tp + 6),
-		.dig_P2 = le16(tp + 8),
-		.dig_P3 = le16(tp + 10),
-		.dig_P4 = le16(tp + 12),
-		.dig_P5 = le16(tp + 14),
-		.dig_P6 = le16(tp + 16),
-		.dig_P7 = le16(tp + 18),
-		.dig_P8 = le16(tp + 20),
-		.dig_P9 = le16(tp + 22),
+		.dig_P2 = signed_field(le16(tp + 8), 0x8000),
+		.dig_P3 = signed_field(le16(tp + 10), 0x8000),
+		.dig_P4 = signed_field(le16(tp + 12), 0x8000),
+		.dig_P5 = signed_field(le16(tp + 14), 0x8000),
+		.dig_P6 = signed_field(le16(tp + 16), 0x8000),
+		.dig_P7 = signed_field(le16(tp + 18), 0x8000),
+		.dig_P8 = signed_field(le16(tp + 20), 0x8000),
+		.dig_P9 = signed_field(le16(tp + 22), 0x8000),
 		
         .dig_H1 = tp[25],
         // dig_H2 и dig_H3 по таблице 16
 		.dig_H2 = signed_field(le16(h), 0x8000),
-		.dig_H3 = h[3],
+		.dig_H3 = h[2],
 		
         .dig_H4 = signed_field((uint16_t)h[3] << 4 | (h[4] & 0x0F), 0x800),
         .dig_H5 = signed_field((uint16_t)h[5] << 4 | (h[4] >> 4), 0x800),
